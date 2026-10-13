@@ -30,6 +30,5 @@ export default defineNuxtConfig({
   smtpPort: '',
   smtpUser: '',
   smtpPassword: '',
-  mailTestTo: '',
 },
 })

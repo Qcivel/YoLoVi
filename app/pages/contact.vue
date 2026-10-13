@@ -17,7 +17,7 @@
         <!-- Destinataire -->
         <fieldset class="form-fieldset">
           <legend class="form-legend">Destinataire</legend>
-          <div class="radio-group" role="radiogroup" aria-label="Choisir un artiste">
+          <div class="radio-group">
             <label v-for="artist in artists" :key="artist.value" class="radio-label">
               <input
                 type="radio"
@@ -49,7 +49,8 @@
                 class="form-input"
                 :class="{ 'form-input--error': errors.firstName }"
                 placeholder="Marie"
-                aria-required="true"
+                required
+                :aria-invalid="errors.firstName ? 'true' : undefined"
                 :aria-describedby="errors.firstName ? 'error-firstName' : undefined"
               />
               <p v-if="errors.firstName" id="error-firstName" class="field-error" role="alert">{{ errors.firstName }}</p>
@@ -66,7 +67,8 @@
                 class="form-input"
                 :class="{ 'form-input--error': errors.lastName }"
                 placeholder="Dupont"
-                aria-required="true"
+                required
+                :aria-invalid="errors.lastName ? 'true' : undefined"
                 :aria-describedby="errors.lastName ? 'error-lastName' : undefined"
               />
               <p v-if="errors.lastName" id="error-lastName" class="field-error" role="alert">{{ errors.lastName }}</p>
@@ -84,7 +86,8 @@
               class="form-input"
               :class="{ 'form-input--error': errors.email }"
               placeholder="marie.dupont@exemple.fr"
-              aria-required="true"
+              required
+              :aria-invalid="errors.email ? 'true' : undefined"
               :aria-describedby="errors.email ? 'error-email' : undefined"
             />
             <p v-if="errors.email" id="error-email" class="field-error" role="alert">{{ errors.email }}</p>
@@ -105,7 +108,8 @@
               class="form-input"
               :class="{ 'form-input--error': errors.subject }"
               placeholder="Proposition d'exposition, collaboration…"
-              aria-required="true"
+              required
+              :aria-invalid="errors.subject ? 'true' : undefined"
               :aria-describedby="errors.subject ? 'error-subject' : undefined"
             />
             <p v-if="errors.subject" id="error-subject" class="field-error" role="alert">{{ errors.subject }}</p>
@@ -120,7 +124,8 @@
               :class="{ 'form-input--error': errors.message }"
               rows="7"
               placeholder="Décrivez votre projet, votre demande…"
-              aria-required="true"
+              required
+              :aria-invalid="errors.message ? 'true' : undefined"
               :aria-describedby="errors.message ? 'error-message' : undefined"
             ></textarea>
             <p v-if="errors.message" id="error-message" class="field-error" role="alert">{{ errors.message }}</p>
@@ -140,7 +145,8 @@
               type="checkbox"
               v-model="form.gdpr"
               class="checkbox-input"
-              aria-required="true"
+              required
+              :aria-invalid="errors.gdpr ? 'true' : undefined"
               :aria-describedby="errors.gdpr ? 'error-gdpr' : 'gdpr-hint'"
             />
             <span class="checkbox-custom" aria-hidden="true"></span>
@@ -171,10 +177,10 @@
         </div>
 
         <!-- Feedback -->
-        <div v-if="status === 'success'" class="form-feedback form-feedback--success" role="status" aria-live="polite">
+        <div v-if="status === 'success'" class="form-feedback form-feedback--success" role="status">
           Votre message a bien été envoyé. Nous vous répondrons dans les plus brefs délais.
         </div>
-        <div v-if="status === 'error'" class="form-feedback form-feedback--error" role="alert" aria-live="assertive">
+        <div v-if="status === 'error'" class="form-feedback form-feedback--error" role="alert">
           Une erreur est survenue lors de l'envoi. Veuillez réessayer ou nous contacter directement par e-mail.
         </div>
       </form>

@@ -4,7 +4,7 @@ export default defineEventHandler(async (event) => {
     const artist = getRouterParam(event, 'artist')
 
     if (!artist) {
-        throw createError({ statusCode: 400, statusMessage: 'Artiste manquant' })
+        throw createError({ statusCode: 400, message: 'Artiste manquant' })
     }
 
     const db = useDb()
@@ -14,7 +14,8 @@ export default defineEventHandler(async (event) => {
         FROM Series s
         JOIN \`User\` u ON u.Id_User = s.Id_User
         JOIN status st ON st.Id_status = s.Id_status
-        WHERE u.login_user = ?
+        WHERE u.slug_user = ?
+          AND st.name_status = 'Publie'
         ORDER BY s.Id_Series`,
     [artist]
     )
@@ -22,10 +23,12 @@ export default defineEventHandler(async (event) => {
     const series = []
     for (const s of seriesRows) {
         const [pictureRows] = await db.query<RowDataPacket[]>(
-        `SELECT title_picture, url_picture, description_picture
-        FROM Picture
-        WHERE Id_Series = ?
-        ORDER BY Id_Picture`,
+        `SELECT p.title_picture, p.url_picture, p.description_picture
+        FROM Picture p
+        JOIN status st ON st.Id_status = p.Id_status
+        WHERE p.Id_Series = ?
+          AND st.name_status = 'Publie'
+        ORDER BY p.Id_Picture`,
         [s.Id_Series]
         )
         series.push({

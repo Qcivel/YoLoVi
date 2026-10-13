@@ -3,7 +3,7 @@ import nodemailer from 'nodemailer'
 import { parseContactPayload, buildContactMail } from '../utils/contact'
 
 export default defineEventHandler(async (event) => {
-  // Validation serveur (mêmes règles que le navigateur) et nettoyage des espaces
+  // Le serveur revérifie toutes les données reçues : la validation du navigateur n'est pas fiable
   const result = parseContactPayload(await readBody(event))
   if ('error' in result)
     throw createError({ statusCode: 400, message: result.error })
@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   })
 
   try {
-    await transporter.sendMail(buildContactMail(result.payload,config.smtpUser, config.mailTestTo))
+    await transporter.sendMail(buildContactMail(result.payload, config.smtpUser))
   } catch (e) {
     console.error("Envoi du message de contact impossible :", e)
     throw createError({ statusCode: 502, message: "L'envoi du message a échoué." })

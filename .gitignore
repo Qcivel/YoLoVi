@@ -28,6 +28,8 @@ logs
 *.docx
 *.mdj
 *.xlsx
+*.lo1
+*.loo
 # Cypress
 test/e2e/screenshots
 test/e2e/videos

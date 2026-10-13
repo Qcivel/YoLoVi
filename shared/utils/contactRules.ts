@@ -1,16 +1,18 @@
-// Règles de validation du formulaire de contact, partagées entre le navigateur (app/) et le serveur (server/).
-// Un seul endroit à modifier : les deux validations restent toujours identiques.
+// Règles du formulaire de contact.
+// Les limites (CONTACT_LIMITS) et les formats (EMAIL_RE, NAME_RE) sont partagés avec le serveur.
+// Les autres contrôles (liens, caractères invisibles, messages précis) servent au confort dans le navigateur :
+// le serveur fait ses propres vérifications.
 
 export const CONTACT_LIMITS = {
-  nameMax: 80,
-  emailMax: 254,
-  subjectMax: 150,
+  nameMax: 50,
+  emailMax: 150,
+  subjectMax: 50,
   messageMin: 10,
   messageMax: 2000,
   messageLinksMax: 2,
 } as const
 
-
+// Vérifie le format d'une adresse mail
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 // Lettres de toutes les langues, séparées par un espace, une apostrophe ou un tiret : Hélène, Jean-Pierre, O'Connor, Von Corda
@@ -18,9 +20,9 @@ export const NAME_RE = /^\p{L}+(?:[ '’-]\p{L}+)*$/u
 
 // Caractères de contrôle invisibles : tous interdits dans les champs courts
 const CONTROL_RE = /\p{Cc}/u
-// Dans le message, seuls les retours à la ligne et les tabulations sont autorisés
-const MESSAGE_CONTROL_RE = /[^\P{Cc}\t\n\r]/u
-
+// Dans le message, caractères de contrôle interdits, sauf la tabulation (\x09) et les retours à la ligne (\x0A, \x0D)
+const MESSAGE_CONTROL_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/
+// Compter les liens
 const LINK_RE = /https?:\/\/|www\./gi
 
 export interface ContactFields {
@@ -40,22 +42,13 @@ function cleanLine(value: string): string {
 
 /** Message sur plusieurs lignes : chaque ligne est nettoyée, avec au plus une ligne vide d'affilée. */
 function cleanMessage(message: string): string {
-  // Découpe le message en lignes (retours à la ligne Windows "\r\n", ancien Mac "\r" ou Linux "\n")
-  const lines = message.split(/\r\n|\r|\n/)
-
-  const cleanedLines: string[] = []
-  for (const line of lines) {
-    const cleaned = cleanLine(line)
-    const previous = cleanedLines[cleanedLines.length - 1]
-
-    // Une ligne vide juste après une autre ligne vide est ignorée
-    if (cleaned === '' && previous === '') continue
-
-    cleanedLines.push(cleaned)
-  }
-
-  // Recolle les lignes, puis retire les lignes vides du début et de la fin
-  return cleanedLines.join('\n').trim()
+  return message
+    .replace(/\r\n?/g, '\n')       // unifie les retours à la ligne Windows / ancien Mac en "\n"
+    .split('\n')                    // une case par ligne
+    .map(cleanLine)                 // nettoie chaque ligne
+    .join('\n')                     // recolle
+    .replace(/\n{3,}/g, '\n\n')     // pas plus d'une ligne vide d'affilée
+    .trim()                         // retire les lignes vides du début et de la fin
 }
 
 /** Nettoie les espaces de tous les champs avant la validation et l'envoi. */
