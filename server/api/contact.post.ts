@@ -3,20 +3,23 @@ import nodemailer from 'nodemailer'
 import { parseContactPayload, buildContactMail } from '../utils/contact'
 
 export default defineEventHandler(async (event) => {
-  // Le serveur revérifie toutes les données reçues : la validation du navigateur n'est pas fiable
+  
   const result = parseContactPayload(await readBody(event))
   if ('error' in result)
     throw createError({ statusCode: 400, message: result.error })
 
+  // Récupère les réglages déclaré dans runtimConfig et les valeurs du .env
   const config = useRuntimeConfig()
 
+  // Prépare la connexion au serveur de mail
   const transporter = nodemailer.createTransport({
     host: config.smtpHost,
     port: Number(config.smtpPort),
     secure: Number(config.smtpPort) === 465,
     auth: { user: config.smtpUser, pass: config.smtpPassword },
   })
-
+  
+// Fabrication du mail
   try {
     await transporter.sendMail(buildContactMail(result.payload, config.smtpUser))
   } catch (e) {

@@ -246,6 +246,7 @@ async function handleSubmit() {
         email:     form.value.email,
         subject:   form.value.subject,
         message:   form.value.message,
+        gdpr:      form.value.gdpr,
       },
     })
     status.value = 'success'

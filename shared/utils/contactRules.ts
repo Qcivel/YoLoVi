@@ -22,7 +22,7 @@ export const NAME_RE = /^\p{L}+(?:[ '’-]\p{L}+)*$/u
 const CONTROL_RE = /\p{Cc}/u
 // Dans le message, caractères de contrôle interdits, sauf la tabulation (\x09) et les retours à la ligne (\x0A, \x0D)
 const MESSAGE_CONTROL_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/
-// Compter les liens
+// Recherche les liens
 const LINK_RE = /https?:\/\/|www\./gi
 
 export interface ContactFields {

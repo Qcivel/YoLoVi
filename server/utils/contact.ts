@@ -1,7 +1,8 @@
 // Logique métier du formulaire de contact, isolée du handler h3.
-// Le serveur revérifie lui-même les données reçues : il ne fait jamais confiance à la validation du navigateur.
+// Le serveur revérifie lui-même les données reçues, avec les mêmes règles que le navigateur
+// (shared/utils/contactRules.ts) : il ne fait jamais confiance à la validation de la page.
 
-import { CONTACT_LIMITS, EMAIL_RE, NAME_RE, type ContactFields } from '#shared/utils/contactRules'
+import { normalizeContactFields, validateContactFields, type ContactFields } from '#shared/utils/contactRules'
 
 export const RECIPIENT_EMAILS = {
   'test-contact': 'yolovitest@gmail.com',
@@ -25,23 +26,20 @@ export function parseContactPayload(body: any): { payload: ContactPayload } | { 
   if (!Object.keys(RECIPIENT_EMAILS).includes(data.recipient))
     return { error: 'Destinataire invalide.' }
 
-  // String(...) garantit du texte, même si on reçoit un tableau ou un nombre
-  const firstName = String(data.firstName ?? '').trim()
-  const lastName  = String(data.lastName ?? '').trim()
-  const email     = String(data.email ?? '').trim()
-  const subject   = String(data.subject ?? '').trim()
-  const message   = String(data.message ?? '').trim()
+  // String(...) garantit du texte, même si on reçoit un tableau ou un nombre,
+  // puis on applique le même nettoyage que dans le navigateur
+  const payload = normalizeContactFields({
+    recipient: data.recipient,
+    firstName: String(data.firstName ?? ''),
+    lastName:  String(data.lastName ?? ''),
+    email:     String(data.email ?? ''),
+    subject:   String(data.subject ?? ''),
+    message:   String(data.message ?? ''),
+  })
 
-  const { nameMax, emailMax, subjectMax, messageMin, messageMax } = CONTACT_LIMITS
-
-  // La longueur est vérifiée AVANT l'expression régulière : une chaîne énorme est refusée sans la tester
-  if (firstName.length > nameMax || !NAME_RE.test(firstName)) return { error: 'Prénom invalide.' }
-  if (lastName.length > nameMax  || !NAME_RE.test(lastName))  return { error: 'Nom invalide.' }
-  if (email.length > emailMax    || !EMAIL_RE.test(email))    return { error: 'E-mail invalide.' }
-  if (!subject || subject.length > subjectMax || /[\r\n]/.test(subject)) return { error: 'Objet invalide.' }
-  if (message.length < messageMin || message.length > messageMax)        return { error: 'Message invalide.' }
-
-  return { payload: { recipient: data.recipient, firstName, lastName, email, subject, message } }
+    // Les mêmes vérifications que dans le navigateur : on renvoie la première erreur trouvée
+  const [firstError] = Object.values(validateContactFields(payload))
+  return firstError ? { error: firstError } : { payload }
 }
 
 export function buildContactMail(payload: ContactPayload, smtpUser: string) {
