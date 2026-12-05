@@ -1,8 +1,9 @@
 // Règles du formulaire d'ajout de photo, partagées entre le navigateur et le serveur.
 
 export const PICTURE_LIMITS = {
-  titleMax: 60,          // VARCHAR(60) en base
+  titleMax: 60,                      // VARCHAR(60) en base
   descriptionMax: 1000,
+  fileMaxBytes: 10 * 1024 * 1024,    // 10 Mo
 } as const
 
 // Titre : tous les caractères de contrôle invisibles sont interdits
