@@ -1,9 +1,12 @@
 import { defineEventHandler, readMultipartFormData, getRequestHeader, createError } from 'h3'
 import { PICTURE_LIMITS, validatePictureFields } from '#shared/utils/pictureRules'
+import sharp from 'sharp'
 
 // La requête contient la photo, plus les champs texte et les séparateurs du multipart : on prévoit 64 Ko de marge
 const MAX_REQUEST_BYTES = PICTURE_LIMITS.fileMaxBytes + 64 * 1024
 const MAX_SIZE_LABEL = `${PICTURE_LIMITS.fileMaxBytes / 1024 / 1024} Mo`
+// Formats acceptés, d'après le contenu réel du fichier (jamais son nom ni le type annoncé par le client)
+const ALLOWED_FORMATS: string[] = ['jpeg', 'png', 'webp']
 
 // Reçoit une photo envoyée depuis les Coulisses (formulaire en multipart/form-data)
 export default defineEventHandler(async (event) => {
@@ -45,6 +48,20 @@ export default defineEventHandler(async (event) => {
   if (firstError)
     throw createError({ statusCode: 400, message: firstError })
 
+    // 3. Vrai format : sharp lit l'en-tête binaire du fichier pour savoir ce qu'il contient vraiment
+  const metadata = await sharp(file.data).metadata().catch(() => null)
+  if (!metadata)
+    throw createError({ statusCode: 415, message: 'Le fichier n\'est pas une image valide.' })
+  if (!metadata.format || !ALLOWED_FORMATS.includes(metadata.format))
+    throw createError({ statusCode: 415, message: 'Formats acceptés : JPEG, PNG ou WebP.' })
+
   // Réponse provisoire, pour vérifier
-  return { ...fields, filename: file.filename, size: file.data.length }
+  return {
+    ...fields,
+    filename: file.filename,
+    size: file.data.length,
+    format: metadata.format,
+    width: metadata.width,
+    height: metadata.height,
+  }
 })
