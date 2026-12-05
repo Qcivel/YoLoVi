@@ -35,3 +35,16 @@ export function validatePictureFields(fields: PictureFields): PictureFieldErrors
 
   return errors
 }
+
+// Types proposés par le sélecteur de fichier (attribut accept) et vérifiés dans le navigateur.
+// Le serveur, lui, vérifie le contenu réel du fichier avec sharp.
+export const PICTURE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+/** Vérifie le fichier choisi, pour le confort dans le navigateur (le serveur refait ses propres contrôles). */
+export function validatePictureFile(file: { size: number, type: string } | null): string | undefined {
+  const maxMo = PICTURE_LIMITS.fileMaxBytes / 1024 / 1024
+  if (!file)                                   return 'Veuillez choisir une photo.'
+  if (file.size === 0)                         return 'La photo est vide.'
+  if (file.size > PICTURE_LIMITS.fileMaxBytes) return `La photo ne doit pas dépasser ${maxMo} Mo.`
+  if (!PICTURE_TYPES.includes(file.type))      return 'Formats acceptés : JPEG, PNG ou WebP.'
+}
