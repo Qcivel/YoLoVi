@@ -27,7 +27,9 @@
             :aria-describedby="errors.picture ? 'picture-hint error-picture' : 'picture-hint'"
             @change="onFileChange"
           >
-          <span class="photo-gallery__plus" aria-hidden="true">+</span>
+          <!-- alt vide : l'image est décorative, le nom du fichier est déjà écrit juste en dessous -->
+          <img v-if="previewUrl" :src="previewUrl" alt="" class="photo-gallery__preview">
+          <span v-else class="photo-gallery__plus" aria-hidden="true">+</span>
           <span class="photo-gallery__drop-label">
             {{ file ? file.name : 'Choisir une photo' }}
             <span class="photo-form__required" aria-hidden="true">*</span>
@@ -156,6 +158,20 @@ function onFileChange(event: Event) {
   file.value = (event.target as HTMLInputElement).files?.[0] ?? null
 }
 
+// Aperçu de la photo choisie : une adresse temporaire "blob:" qui pointe vers le fichier en mémoire
+const previewUrl = ref<string | null>(null)
+
+// À chaque changement de fichier : on libère l'ancienne adresse, puis on en crée une nouvelle
+watch(file, (newFile) => {
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+  previewUrl.value = newFile && PICTURE_TYPES.includes(newFile.type) ? URL.createObjectURL(newFile) : null
+})
+
+// En quittant la page, on libère la dernière adresse
+onBeforeUnmount(() => {
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+})
+
 // Mêmes règles que le serveur, pour prévenir l'utilisateur avant même l'envoi
 function validate(): boolean {
   const pictureError = validatePictureFile(file.value)
@@ -270,6 +286,12 @@ async function handleSubmit() {
   font-size: 1.75rem;
   font-weight: 300;
   line-height: 1;
+}
+
+.photo-gallery__preview {
+  max-width: 100%;
+  max-height: 70%;
+  object-fit: contain;
 }
 
 .photo-gallery__drop-label {
