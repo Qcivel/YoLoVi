@@ -3,15 +3,17 @@ import {
   readMultipartFormData,
   getRequestHeader,
   createError,
+  setResponseStatus,
 } from "h3";
 import {
   PICTURE_LIMITS,
   validatePictureFields,
 } from "#shared/utils/pictureRules";
 import sharp from "sharp";
+import { Picture } from "../models/Picture";
 import { PictureRepository } from "../models/PictureRepository";
 import { SerieRepository } from "../models/SerieRepository";
-import { savePictureFile } from '../utils/pictureStorage';
+import { savePictureFile, deletePictureFile } from "../utils/pictureStorage";
 
 // La requête contient la photo, plus les champs texte et les séparateurs du multipart : on prévoit 64 Ko de marge
 const MAX_REQUEST_BYTES = PICTURE_LIMITS.fileMaxBytes + 64 * 1024;
@@ -100,9 +102,51 @@ export default defineEventHandler(async (event) => {
       message: "Formats acceptés : JPEG, PNG ou WebP.",
     });
 
-    // 4. Traitement de l'image et écriture du fichier sur le disque
-  const saved = await savePictureFile(file.data, fields.seriesId)
+  // 4. Traitement de l'image et écriture du fichier sur le disque
+  let saved: { path: string; url: string };
+  try {
+    saved = await savePictureFile(file.data, fields.seriesId);
+  } catch (error) {
+    // Le détail reste dans les journaux du serveur : le navigateur ne reçoit qu'un message générique
+    console.error("Traitement ou écriture de la photo impossible :", error);
+    throw createError({
+      statusCode: 500,
+      message: "L'enregistrement de la photo a échoué.",
+    });
+  }
 
-  // Réponse provisoire : l'enregistrement en base arrive à l'étape 3
-  return { ...fields, url: saved.url }
+  // 5. Enregistrement en base, avec le statut "Brouillon" par défaut (voir l'entité Picture)
+  const picture = new Picture(
+    fields.title,
+    saved.url,
+    fields.description || null,
+  );
+  try {
+    await new PictureRepository().insert(picture, fields.seriesId);
+  } catch (error) {
+    // Aucune ligne n'a été créée : on supprime le fichier pour ne pas laisser d'orphelin sur le disque
+    await deletePictureFile(saved.path);
+
+    // Titre pris entre la vérification et l'INSERT (deux envois simultanés) : la contrainte UNIQUE l'a bloqué
+    if ((error as { code?: string }).code === "ER_DUP_ENTRY")
+      throw createError({
+        statusCode: 409,
+        message: "Une photo porte déjà ce titre dans cette série.",
+      });
+
+    console.error("Enregistrement de la photo en base impossible :", error);
+    throw createError({
+      statusCode: 500,
+      message: "L'enregistrement de la photo a échoué.",
+    });
+  }
+
+  // 201 Created : une nouvelle ressource a été créée
+  setResponseStatus(event, 201);
+  return {
+    id: picture.id,
+    title: picture.title,
+    url: picture.url,
+    status: picture.status,
+  };
 });
