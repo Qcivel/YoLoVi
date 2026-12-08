@@ -106,14 +106,27 @@
         </div>
 
         <!-- Retour après l'envoi -->
-        <p v-if="status === 'success'" class="photo-form__feedback photo-form__feedback--success" role="status">
-          La photo a bien été envoyée.
+        <p v-if="status === 'success' && lastPicture" class="photo-form__feedback photo-form__feedback--success" role="status">
+          La photo « {{ lastPicture.title }} » a bien été enregistrée ({{ lastPicture.status.toLowerCase() }}).
         </p>
         <p v-if="status === 'error'" class="photo-form__feedback photo-form__feedback--error" role="alert">
           {{ serverMessage }}
         </p>
       </div>
     </form>
+
+    <!-- Dernière photo enregistrée : le vrai fichier .webp servi par le serveur, plus l'aperçu local -->
+    <section v-if="lastPicture" class="photo-saved" aria-labelledby="photo-saved-title">
+      <h3 id="photo-saved-title" class="photo-form__title">Dernière photo ajoutée</h3>
+      <figure class="photo-saved__figure">
+        <!-- alt vide : la légende juste en dessous nomme déjà la photo -->
+        <img :src="lastPicture.url" alt="" class="photo-saved__img">
+        <figcaption class="photo-saved__caption">
+          {{ lastPicture.title }}
+          <span class="photo-saved__status">{{ lastPicture.status }}</span>
+        </figcaption>
+      </figure>
+    </section>
   </section>
 </template>
 
@@ -130,12 +143,16 @@ definePageMeta({ layout: 'coulisses' })
 
 const maxSizeLabel = `${PICTURE_LIMITS.fileMaxBytes / 1024 / 1024} Mo`
 
-// Séries pour la liste déroulante. Nuxt déduit le type de la réponse directement depuis la route
-const { data: series } = await useFetch('/api/coulisses/series', { default: () => [] })
+// Forme des données échangées avec le serveur
+interface SeriesOption { id: number, title: string, artist: string }
+interface SavedPicture { id: number | null, title: string, url: string, status: string }
+
+// Séries pour la liste déroulante (GET /api/coulisses/series)
+const { data: series } = await useFetch<SeriesOption[]>('/api/coulisses/series', { default: () => [] })
 
 // Regroupe les séries par artiste, pour les <optgroup> : { 'Artiste Test': [série, série], ... }
 const seriesByArtist = computed(() => {
-  const groups: Record<string, typeof series.value> = {}
+  const groups: Record<string, SeriesOption[]> = {}
   for (const serie of series.value) {
     (groups[serie.artist] ??= []).push(serie)
   }
@@ -152,6 +169,9 @@ const fileInput = ref<HTMLInputElement | null>(null) // l'élément <input type=
 const errors = ref<PictureFieldErrors & { picture?: string }>({})
 const status = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
 const serverMessage = ref('')
+
+// Dernière photo enregistrée, telle que renvoyée par le serveur (réponse 201 de POST /api/pictures)
+const lastPicture = ref<SavedPicture | null>(null)
 
 // Un input de fichier ne fonctionne pas avec v-model : on récupère le fichier choisi à la main
 function onFileChange(event: Event) {
@@ -201,14 +221,15 @@ async function handleSubmit() {
 
   status.value = 'loading'
   try {
-    await $fetch('/api/pictures', { method: 'POST', body })
+    // Le serveur renvoie la photo créée : son id, son titre, l'URL du fichier .webp et son statut
+    lastPicture.value = await $fetch<SavedPicture>('/api/pictures', { method: 'POST', body })
     status.value = 'success'
     // On vide le formulaire, y compris l'input de fichier (sa valeur ne peut être que remise à zéro)
     form.value = emptyForm()
     file.value = null
     if (fileInput.value) fileInput.value.value = ''
   } catch (error) {
-    // Le serveur renvoie un message précis (400, 413, 415) : on l'affiche tel quel
+    // Le serveur renvoie un message précis (400, 409, 413, 415, 500) : on l'affiche tel quel
     const data = (error as { data?: { message?: string } }).data
     serverMessage.value = data?.message ?? 'Une erreur est survenue lors de l\'envoi. Veuillez réessayer.'
     status.value = 'error'
@@ -425,5 +446,42 @@ async function handleSubmit() {
   background: #fdf3f3;
   border: 1px solid #e8b4b4;
   color: #8b2020;
+}
+
+/* ── Dernière photo enregistrée ─────────────────────────── */
+.photo-saved {
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--color-border, #e8e8e8);
+}
+
+.photo-saved__figure {
+  margin: 1.5rem 0 0;
+}
+
+.photo-saved__img {
+  display: block;
+  max-width: 100%;
+  max-height: 400px;
+  object-fit: contain;
+  background-color: #f5f2f0;
+}
+
+.photo-saved__caption {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  color: #333;
+}
+
+.photo-saved__status {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid #d9d5d0;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6b6560;
 }
 </style>
