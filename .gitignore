@@ -34,3 +34,6 @@ logs
 test/e2e/screenshots
 test/e2e/videos
 test/e2e/downloads
+
+# Photos envoyées depuis les Coulisses
+public/uploads/

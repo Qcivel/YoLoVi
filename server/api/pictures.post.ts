@@ -11,7 +11,7 @@ import {
 import sharp from "sharp";
 import { PictureRepository } from "../models/PictureRepository";
 import { SerieRepository } from "../models/SerieRepository";
-
+import { savePictureFile } from '../utils/pictureStorage';
 
 // La requête contient la photo, plus les champs texte et les séparateurs du multipart : on prévoit 64 Ko de marge
 const MAX_REQUEST_BYTES = PICTURE_LIMITS.fileMaxBytes + 64 * 1024;
@@ -100,13 +100,9 @@ export default defineEventHandler(async (event) => {
       message: "Formats acceptés : JPEG, PNG ou WebP.",
     });
 
-  // Réponse provisoire, pour vérifier
-  return {
-    ...fields,
-    filename: file.filename,
-    size: file.data.length,
-    format: metadata.format,
-    width: metadata.width,
-    height: metadata.height,
-  };
+    // 4. Traitement de l'image et écriture du fichier sur le disque
+  const saved = await savePictureFile(file.data, fields.seriesId)
+
+  // Réponse provisoire : l'enregistrement en base arrive à l'étape 3
+  return { ...fields, url: saved.url }
 });
