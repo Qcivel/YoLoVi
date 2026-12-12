@@ -26,6 +26,10 @@ export function parseContactPayload(body: any): { payload: ContactPayload } | { 
   if (!Object.keys(RECIPIENT_EMAILS).includes(data.recipient))
     return { error: 'Destinataire invalide.' }
 
+  // Consentement RGPD : la case doit avoir été cochée (strictement true, pas "true" ni 1)
+  if (data.gdpr !== true)
+    return { error: 'Vous devez accepter la politique de traitement des données pour envoyer votre message.' }
+
   // String(...) garantit du texte, même si on reçoit un tableau ou un nombre,
   // puis on applique le même nettoyage que dans le navigateur
   const payload = normalizeContactFields({
