@@ -6,9 +6,12 @@ describe('Page contact', () => {
     // Page de départ de chaque test (baseUrl = http://localhost:3000)
     cy.visit('http://localhost:3000/contact')
     // Indispensable avec Nuxt : attendre l'hydratation avant de cliquer ou saisir.
-    // Vue pose __vue_app__ sur #__nuxt une fois l'application montée (= hydratée).
+    // __vue_app__ apparaît dès le montage de l'application, mais la page peut encore être en cours
+    // d'hydratation : on attend aussi que Nuxt indique isHydrating = false.
     cy.get('#__nuxt').should(($root) => {
-      expect(($root[0] as HTMLElement & { __vue_app__?: unknown }).__vue_app__).to.exist
+      const app = ($root[0] as HTMLElement & { __vue_app__?: any }).__vue_app__
+      expect(app).to.exist
+      expect(app.config.globalProperties.$nuxt.isHydrating).to.eq(false)
     })
   })
 
@@ -48,8 +51,52 @@ describe('Page contact', () => {
     cy.press(Cypress.Keyboard.Keys.TAB)
     cy.contains('button', 'Envoyer le message').should('have.focus')
   })
-  
+
+  // PAGE-02 : la longueur du message est contrôlée dans les deux sens
+  it('PAGE-02 : un message trop court ou trop long affiche une erreur', () => {
+    fillValidForm()
+    cy.get('#message').clear().type('Bonjour')                // 7 caractères, minimum 10
+    cy.contains('button', 'Envoyer le message').click()
+    cy.get('#error-message').should('contain', 'Le message doit contenir au moins 10 caractères.')
+
+    // 2001 caractères : on remplit le champ d'un coup, taper 2001 touches serait trop long
+    cy.get('#message').clear().invoke('val', 'a'.repeat(2001)).trigger('input')
+    cy.contains('button', 'Envoyer le message').click()
+    cy.get('#error-message').should('contain', 'Le message ne doit pas dépasser 2000 caractères.')
+  })
+
+  // PAGE-03 : limite anti-spam sur le nombre de liens
+  it('PAGE-03 : un message avec plus de 2 liens affiche une erreur', () => {
+    fillValidForm()
+    cy.get('#message').clear().type('Voir https://a.fr, https://b.fr et www.c.fr')
+    cy.contains('button', 'Envoyer le message').click()
+    cy.get('#error-message').should('contain', 'Le message ne doit pas contenir plus de 2 liens.')
+  })
+
+  // PAGE-04 : cy.intercept répond à la place du serveur, donc aucun vrai mail n'est envoyé
+  it("PAGE-04 : un message de confirmation s'affiche après l'envoi", () => {
+    cy.intercept('POST', '/api/contact', { statusCode: 200, body: { success: true } }).as('envoi')
+    fillValidForm()
+    cy.contains('button', 'Envoyer le message').click()
+
+    // La page a bien envoyé les données du formulaire, avec le consentement
+    cy.wait('@envoi').its('request.body').should('include', { recipient: 'test-contact', gdpr: true })
+    cy.get('[role="status"]').should('contain', 'Votre message a bien été envoyé')
+    cy.get('#firstName').should('have.value', '')             // le formulaire est vidé
+  })
 })
+
+/** Remplit le formulaire avec des valeurs valides : chaque test ne modifie ensuite que ce qu'il vérifie. */
+function fillValidForm() {
+  // Le bouton radio est masqué par le CSS (remplacé par un rond dessiné) : force: true permet de le cocher quand même
+  cy.get('input[name="recipient"][value="test-contact"]').check({ force: true })
+  cy.get('#firstName').type('Jack')
+  cy.get('#lastName').type('Sparrow')
+  cy.get('#email').type('jack.sparrow@example.com')
+  cy.get('#subject').type('Demande de renseignements')
+  cy.get('#message').type('Bonjour, je voudrais des informations sur vos ateliers.')
+  cy.contains('label', "J'accepte").click()
+}
 
 // Aide-mémoire Cypress :
 //   cy.get('#id') / cy.get('[name="x"]')        sélectionner un élément (privilégier id, name, data-cy)
