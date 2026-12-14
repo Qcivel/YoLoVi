@@ -15,7 +15,7 @@
         class="artists-showcase__item"
       >
         <h3 class="artists-showcase__name">{{ artist.name }}</h3>
-        <img :src="artist.image" :alt="`Photo de ${artist.name}`" class="artists-showcase__img">
+        <img :src="artist.image" :alt="`Photo de ${artist.name}`" class="artists-showcase__img" loading="lazy">
       </NuxtLink>
     </section>
 
@@ -29,7 +29,7 @@
           class="whats-new__item"
         >
           <h3 class="whats-new__label">{{ item.artist }} - {{ item.series }}</h3>
-          <img :src="item.image" :alt="`Série ${item.series}, par ${item.artist}`" class="whats-new__img">
+          <img :src="item.image" :alt="`Série ${item.series}, par ${item.artist}`" class="whats-new__img" loading="lazy">
         </NuxtLink>
       </div>
     </section>

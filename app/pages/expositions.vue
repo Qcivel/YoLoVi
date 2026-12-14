@@ -13,7 +13,7 @@
         class="exposition-row"
       >
         <div class="exposition-row__media">
-          <img :src="expo.image" :alt="expo.title">
+          <img :src="expo.image" :alt="expo.title" loading="lazy">
         </div>
 
         <div class="exposition-row__content">
@@ -58,7 +58,7 @@
             :class="{ 'series-card--soon': !pack.available }"
           >
             <div class="series-card__media">
-              <img v-if="pack.image" :src="pack.image" :alt="pack.title">
+              <img v-if="pack.image" :src="pack.image" :alt="pack.title" loading="lazy">
               <span v-else class="series-card__placeholder">Visuel à venir</span>
             </div>
 
