@@ -32,7 +32,7 @@
       >
         <p class="slide-counter">{{ index + 1 }} / {{ activeSlides.length }}</p>
         <button type="button" class="slide-expand" aria-label="Voir en plein écran" @click="lightboxOpen = true">
-          <img :src="slide.src" :alt="slide.alt" class="slide-img">
+          <img :src="slide.src" :alt="slide.alt" class="slide-img" :loading="index === 0 ? 'eager' : 'lazy'">
           <span class="slide-expand__icon" aria-hidden="true">⛶</span>
         </button>
       </div>

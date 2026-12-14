@@ -14,7 +14,7 @@
       :class="{ 'atelier-block--reverse': index % 2 === 1 }"
     >
       <div class="atelier-block__media">
-        <img :src="atelier.image" :alt="atelier.name">
+        <img :src="atelier.image" :alt="atelier.name" loading="lazy">
       </div>
 
       <div class="atelier-block__content">
